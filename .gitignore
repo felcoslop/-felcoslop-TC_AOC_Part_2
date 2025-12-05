@@ -1,0 +1,6 @@
+WAVEFORM_SIGNALS.md
+*.log
+*.vcd
+*.wlf
+work/
+transcript
