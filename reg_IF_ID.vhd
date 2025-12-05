@@ -1,5 +1,5 @@
 -- Registrador de Pipeline IF/ID
--- Armazena a instrução e o PC+4 entre os estágios de Instruction Fetch e Instruction Decode
+-- Armazena a instrucao e o PC+4 entre os estagios de Instruction Fetch e Instruction Decode
 -- Suporta stall (para load-use hazard) e flush (para control hazard)
 
 library IEEE;
@@ -9,14 +9,14 @@ entity reg_IF_ID is
     Port ( 
         clk        : in  STD_LOGIC;
         reset      : in  STD_LOGIC;
-        enable     : in  STD_LOGIC;  -- 0 = stall (mantém valores), 1 = atualiza
+        enable     : in  STD_LOGIC;  -- 0 = stall (mantem valores), 1 = atualiza
         flush      : in  STD_LOGIC;  -- 1 = limpa (insere NOP)
         
-        -- Entradas do estágio IF
+        -- Entradas do estagio IF
         pc_plus4_in   : in  STD_LOGIC_VECTOR(31 downto 0);
         instrucao_in  : in  STD_LOGIC_VECTOR(31 downto 0);
         
-        -- Saídas para o estágio ID
+        -- Saidas para o estagio ID
         pc_plus4_out  : out STD_LOGIC_VECTOR(31 downto 0);
         instrucao_out : out STD_LOGIC_VECTOR(31 downto 0)
     );
@@ -36,16 +36,16 @@ begin
             
         elsif rising_edge(clk) then
             if flush = '1' then
-                -- Flush: insere NOP (anula instrução)
+                -- Flush: insere NOP (anula instrucao)
                 pc_plus4_out  <= (others => '0');
                 instrucao_out <= NOP;
                 
-            elsif enable = '1' then
+            elsif enable = '1' and not is_x(enable) then
                 -- Atualiza normalmente
                 pc_plus4_out  <= pc_plus4_in;
                 instrucao_out <= instrucao_in;
                 
-            -- else: enable = 0 → stall, mantém valores atuais
+            -- else: enable = 0 -> stall, mantem valores atuais
             end if;
         end if;
     end process;

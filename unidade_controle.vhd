@@ -1,4 +1,4 @@
-﻿-- Unidade de Controle MIPS
+-- Unidade de Controle MIPS
 -- Decodifica instrucoes e gera sinais de controle para o datapath
 -- Suporta instrucoes basicas MIPS e extensoes FPU (fadd, fsub, fmul)
 

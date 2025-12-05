@@ -1,4 +1,4 @@
-﻿-- Memoria de Instrucoes - ROM
+-- Memoria de Instrucoes - ROM
 -- Programa de Teste da Parte 2: Pipeline com Forwarding, Stall, Flush e Cache
 -- Inclui todos os testes da Parte 1 + novos testes de hazards
 
@@ -17,7 +17,7 @@ architecture Behavioral of memoria_instrucoes is
     type mem_array is array (0 to 255) of STD_LOGIC_VECTOR(31 downto 0);
     
     signal memoria : mem_array := (
-        -- Inicialização
+        -- Inicializacao
         0  => x"3C081001",  -- lui  $t0, 0x1001                # $t0 = 0x10010000
         
         -- TESTE 1: Load/Store
@@ -37,7 +37,7 @@ architecture Behavioral of memoria_instrucoes is
         8  => x"0211A827",  -- fmul $s5, $s0, $s1              # $s5 = 7.5 (funct=0x27)
         9  => x"AD150014",  -- sw   $s5, 20($t0)
         
-        -- TESTE 5: Operações de Inteiros
+        -- TESTE 5: Operacoes de Inteiros
         10 => x"8D090018",  -- lw   $t1, 24($t0)               # $t1 = 10
         11 => x"8D0A001C",  -- lw   $t2, 28($t0)               # $t2 = 20
         12 => x"012A5820",  -- add  $t3, $t1, $t2              # $t3 = 30
@@ -47,7 +47,7 @@ architecture Behavioral of memoria_instrucoes is
         16 => x"012A782A",  -- slt  $t7, $t1, $t2              # $t7 = 1
         17 => x"AD0B0020",  -- sw   $t3, 32($t0)
         
-        -- TESTE 6: Forwarding EX→EX
+        -- TESTE 6: Forwarding EX->EX
         18 => x"2018000A",  -- addi $t8, $zero, 10             # $t8 = 10
         19 => x"20190005",  -- addi $t9, $zero, 5              # $t9 = 5
         20 => x"0319B020",  -- add  $s6, $t8, $t9              # $s6 = 15 (forwarding!)
@@ -59,9 +59,9 @@ architecture Behavioral of memoria_instrucoes is
         
         -- TESTE 8: Branch (Flush)
         24 => x"20060001",  -- addi $a2, $zero, 1              # $a2 = 1
-        25 => x"10C60001",  -- beq  $a2, $a2, +1               # Branch TOMADO → flush
-        26 => x"20E70063",  -- addi $a3, $a3, 99               # FLUSH (não executa)
-        27 => x"08000020",  -- j    end_test (end=32)          # FLUSH (não executa)
+        25 => x"10C60001",  -- beq  $a2, $a2, +1               # Branch TOMADO -> flush
+        26 => x"20E70063",  -- addi $a3, $a3, 99               # FLUSH (n?o executa)
+        27 => x"08000020",  -- j    end_test (end=32)          # FLUSH (n?o executa)
         28 => x"20E7007B",  -- addi $a3, $a3, 123              # Branch target (executa)
         
         -- TESTE 9: Cache Hits e Misses
@@ -73,7 +73,7 @@ architecture Behavioral of memoria_instrucoes is
         -- TESTE 10: Branch NOT Taken
         33 => x"20180005",  -- addi $t8, $zero, 5              # $t8 = 5
         34 => x"20190006",  -- addi $t9, $zero, 6              # $t9 = 6
-        35 => x"13190001",  -- beq  $t8, $t9, +1               # Branch NÃO TOMADO
+        35 => x"13190001",  -- beq  $t8, $t9, +1               # Branch NAO TOMADO
         36 => x"23180001",  -- addi $t8, $t8, 1                # Executa ($t8 = 6)
         37 => x"23390001",  -- addi $t9, $t9, 1                # $t9 = 7
         
@@ -92,7 +92,11 @@ begin
     process(endereco)
         variable index : integer;
     begin
-        index := to_integer(unsigned(endereco(9 downto 2)));
+        if is_x(endereco) then
+            index := 0;
+        else
+            index := to_integer(unsigned(endereco(9 downto 2)));
+        end if;
         
         if index >= 0 and index < 256 then
             instrucao <= memoria(index);

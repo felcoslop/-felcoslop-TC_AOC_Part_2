@@ -1,4 +1,4 @@
-﻿-- ULA de Inteiros - Unidade Logica Aritmetica de 32 bits
+-- ULA de Inteiros - Unidade Logica Aritmetica de 32 bits
 -- Faz operacoes basicas com inteiros: soma, subtracao, AND, OR, SLT, NOR
 -- Recebe dois operandos de 32 bits e um codigo de controle de 4 bits
 -- Retorna o resultado da operacao e uma flag indicando se resultado e zero

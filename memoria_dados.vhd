@@ -1,4 +1,4 @@
-﻿-- Memoria de Dados - RAM
+-- Memoria de Dados - RAM
 -- Memoria de leitura/escrita pra armazenar variaveis do programa
 -- 256 palavras de 32 bits (1KB total)
 -- Leitura assincrona, escrita sincrona (no clock)
@@ -46,7 +46,11 @@ begin
         if rising_edge(clk) then  -- So escreve na borda de subida do clock
             if mem_write = '1' then  -- E so se mem_write estiver habilitado
                 -- Converte endereco de byte pra indice de palavra (divide por 4)
-                index := to_integer(unsigned(endereco(9 downto 2)));
+                if is_x(endereco) then
+                    index := 0;
+                else
+                    index := to_integer(unsigned(endereco(9 downto 2)));
+                end if;
                 
                 -- Verifica se o indice e valido antes de escrever
                 if index >= 0 and index < 256 then
@@ -63,7 +67,11 @@ begin
     begin
         if mem_read = '1' then  -- So le se mem_read estiver habilitado
             -- Converte endereco de byte pra indice de palavra (divide por 4)
-            index := to_integer(unsigned(endereco(9 downto 2)));
+            if is_x(endereco) then
+                index := 0;
+            else
+                index := to_integer(unsigned(endereco(9 downto 2)));
+            end if;
             
             -- Verifica se o indice e valido
             if index >= 0 and index < 256 then

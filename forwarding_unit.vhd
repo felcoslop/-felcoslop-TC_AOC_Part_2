@@ -20,7 +20,7 @@ begin
     -- Forward para operando A (rs)
     process(rs_ID, rd_EX, reg_write_EX, rd_MEM, reg_write_MEM)
     begin
-        -- Padrão: sem forwarding
+        -- Padr??o: sem forwarding
         forward_A <= "00";
         
         -- EX Hazard
@@ -36,7 +36,7 @@ begin
     -- Forward para operando B (rt)
     process(rt_ID, rd_EX, reg_write_EX, rd_MEM, reg_write_MEM)
     begin
-        -- Padrão: sem forwarding
+        -- Padr??o: sem forwarding
         forward_B <= "00";
         
         -- EX Hazard

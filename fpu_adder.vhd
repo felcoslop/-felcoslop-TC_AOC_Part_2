@@ -1,5 +1,5 @@
-﻿-- FPU Adder - Somador de Ponto Flutuante IEEE 754
--- Implementa soma de números em formato single-precision (32 bits)
+-- FPU Adder - Somador de Ponto Flutuante IEEE 754
+-- Implementa soma de n?meros em formato single-precision (32 bits)
 -- Formato: [sinal(1)][expoente(8)][mantissa(23)]
 -- Algoritmo: alinha expoentes, soma mantissas, normaliza resultado
 
@@ -9,54 +9,54 @@ use IEEE.NUMERIC_STD.ALL;
 
 entity fpu_adder is
     Port ( 
-        operando_a : in  STD_LOGIC_VECTOR(31 downto 0);  -- Primeiro número FP
-        operando_b : in  STD_LOGIC_VECTOR(31 downto 0);  -- Segundo número FP
+        operando_a : in  STD_LOGIC_VECTOR(31 downto 0);  -- Primeiro n?mero FP
+        operando_b : in  STD_LOGIC_VECTOR(31 downto 0);  -- Segundo n?mero FP
         resultado  : out STD_LOGIC_VECTOR(31 downto 0)   -- Resultado A + B
     );
 end fpu_adder;
 
 architecture Behavioral of fpu_adder is
     
-    -- Função auxiliar: verifica se todos os bits são válidos (0 ou 1)
-    -- Evita erros com sinais não inicializados ('U', 'X', etc)
+    -- Fun??o auxiliar: verifica se todos os bits s?o v?lidos (0 ou 1)
+    -- Evita erros com sinais n?o inicializados ('U', 'X', etc)
     function is_valid(vec : STD_LOGIC_VECTOR) return boolean is
     begin
         for i in vec'range loop
             if vec(i) /= '0' and vec(i) /= '1' then
-                return false;  -- Encontrou bit inválido
+                return false;  -- Encontrou bit inv?lido
             end if;
         end loop;
-        return true;  -- Todos os bits são válidos
+        return true;  -- Todos os bits s?o v?lidos
     end function;
     
 begin
     
     -- Processo combinacional: calcula A + B
     process(operando_a, operando_b)
-        -- Variáveis pra armazenar os campos dos números FP
+        -- Vari?veis pra armazenar os campos dos n?meros FP
         variable sinal_r : STD_LOGIC;  -- Sinal do resultado
         variable exp_a_int, exp_b_int, exp_maior : integer;  -- Expoentes
-        variable mant_a_ext, mant_b_ext : unsigned(24 downto 0);  -- Mantissas com bit implícito
+        variable mant_a_ext, mant_b_ext : unsigned(24 downto 0);  -- Mantissas com bit impl?cito
         variable mant_sum : unsigned(25 downto 0);  -- Soma das mantissas (precisa 1 bit extra)
-        variable exp_diff : integer;  -- Diferença entre expoentes
+        variable exp_diff : integer;  -- Diferen?a entre expoentes
     begin
         -- Inicializa resultado com zero (importante pra evitar sinais indefinidos)
         resultado <= (others => '0');
         
-        -- Só processa se os operandos são válidos
+        -- S? processa se os operandos s?o v?lidos
         if is_valid(operando_a) and is_valid(operando_b) then
-            -- Casos especiais: se um dos operandos é zero
+            -- Casos especiais: se um dos operandos ? zero
             if operando_a = x"00000000" then
                 resultado <= operando_b;  -- 0 + B = B
             elsif operando_b = x"00000000" then
                 resultado <= operando_a;  -- A + 0 = A
             else
-                -- Extrai os expoentes dos operandos (bits 30 até 23)
+                -- Extrai os expoentes dos operandos (bits 30 at? 23)
                 exp_a_int := to_integer(unsigned(operando_a(30 downto 23)));
                 exp_b_int := to_integer(unsigned(operando_b(30 downto 23)));
                 
-                -- Extrai mantissas e adiciona o bit implícito "1" na frente
-                -- IEEE 754 tem um "1" implícito antes da mantissa (ex: 1.mantissa)
+                -- Extrai mantissas e adiciona o bit impl?cito "1" na frente
+                -- IEEE 754 tem um "1" impl?cito antes da mantissa (ex: 1.mantissa)
                 mant_a_ext := unsigned("01" & operando_a(22 downto 0));
                 mant_b_ext := unsigned("01" & operando_b(22 downto 0));
                 

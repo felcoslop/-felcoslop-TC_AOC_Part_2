@@ -11,7 +11,7 @@ end testbench;
 architecture Behavioral of testbench is
     
     component processador_mips is
-        Port ( 
+        Port (
             clk   : in STD_LOGIC;
             reset : in STD_LOGIC
         );
@@ -71,11 +71,11 @@ begin
         report "Reset liberado. Pipeline iniciado.";
         report "";
         
-        -- Espera execução (pipeline leva mais ciclos devido a stalls)
+        -- Espera execu????o (pipeline leva mais ciclos devido a stalls)
         wait for CLK_PERIOD * 100;
         
         report "========================================";
-        report "Execução concluída após 100 ciclos";
+        report "Execu????o conclu??da ap??s 100 ciclos";
         report "========================================";
         report "";
         
@@ -107,9 +107,9 @@ begin
         report "  Memoria[32] = 0x0000001E";
         report "";
         
-        report "TESTE 6 - Forwarding EX→EX: Esperado";
+        report "TESTE 6 - Forwarding EX->EX: Esperado";
         report "  $s6 = 0x0000000F (15)";
-        report "  $s7 = 0x0000000A (10) - após forwarding";
+        report "  $s7 = 0x0000000A (10) - ap??s forwarding";
         report "  Nota: Pipeline deve fazer forwarding sem stalls";
         report "";
         
@@ -120,28 +120,28 @@ begin
         
         report "TESTE 8 - Branch (Flush): Esperado";
         report "  $a3 = 0x0000007B (123)";
-        report "  Nota: Instrução após branch deve ser FLUSHED";
-        report "  Se $a3 = 99, o flush NÃO funcionou!";
+        report "  Nota: Instru????o ap??s branch deve ser FLUSHED";
+        report "  Se $a3 = 99, o flush NAO funcionou!";
         report "";
         
         report "TESTE 9 - Cache: Esperado";
         report "  Primeiro acesso: CACHE MISS";
-        report "  Segundo acesso mesmo endereço: CACHE HIT";
+        report "  Segundo acesso mesmo endere??o: CACHE HIT";
         report "  Nota: Verifique sinais cache_hit/cache_miss no waveform";
         report "";
         
         report "TESTE 10 - Branch NOT Taken: Esperado";
         report "  $t8 = 0x00000006 (6)";
         report "  $t9 = 0x00000007 (7)";
-        report "  Nota: Instrução após branch NÃO tomado deve executar";
+        report "  Nota: Instrucao apos branch NAO tomado deve executar";
         report "";
         
         report "TESTE 11 - ADDI: Esperado";
         report "  $s7 = 0x00000032 (50) - valor final";
         report "";
-        
+
         report "========================================";
-        report "OBSERVAÇÕES IMPORTANTES (Parte 2):";
+        report "OBSERVACOES IMPORTANTES (Parte 2):";
         report "========================================";
         report "1. FORWARDING:";
         report "   - Verifique sinais forward_A e forward_B";
@@ -153,11 +153,11 @@ begin
         report "";
         report "3. FLUSH (Branch):";
         report "   - Verifique sinais flush_ID e flush_EX";
-        report "   - Instruções após branch são ANULADAS";
+        report "   - Instru????es ap??s branch s??o ANULADAS";
         report "";
         report "4. CACHE:";
         report "   - Verifique sinais cache_hit, cache_miss";
-        report "   - Miss = stall até buscar da memória";
+        report "   - Miss = stall at?? buscar da mem??ria";
         report "";
         report "5. CICLOS:";
         report "   - Pipeline executa MAIS ciclos que single-cycle";
@@ -165,7 +165,7 @@ begin
         report "";
         
         report "========================================";
-        report "TESTBENCH PARTE 2 CONCLUÍDO";
+        report "TESTBENCH PARTE 2 CONCLUIDO";
         report "========================================";
         
         sim_finished <= true;

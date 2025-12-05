@@ -1,9 +1,9 @@
 -- Cache de Dados - Mapeamento Direto com Write-Through
--- Especificações:
+-- Especifica????es:
 -- - 4K linhas (4096 linhas)
 -- - Blocos de 4 palavras (16 bytes por bloco)
 -- - Total: 16KB de dados
--- - Política de escrita: Write-Through com No-Write-Allocate
+-- - Pol??tica de escrita: Write-Through com No-Write-Allocate
 
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
@@ -14,7 +14,7 @@ entity cache_dados is
         clk         : in  STD_LOGIC;
         reset       : in  STD_LOGIC;
         
-        -- Interface com o processador (estágio MEM)
+        -- Interface com o processador (est??gio MEM)
         mem_read    : in  STD_LOGIC;
         mem_write   : in  STD_LOGIC;
         endereco    : in  STD_LOGIC_VECTOR(31 downto 0);
@@ -26,7 +26,7 @@ entity cache_dados is
         cache_miss  : out STD_LOGIC;
         stall       : out STD_LOGIC;  -- Paralisa pipeline durante miss
         
-        -- Interface com a memória principal (para misses e write-through)
+        -- Interface com a mem??ria principal (para misses e write-through)
         mem_endereco   : out STD_LOGIC_VECTOR(31 downto 0);
         mem_write_data : out STD_LOGIC_VECTOR(31 downto 0);
         mem_read_data  : in  STD_LOGIC_VECTOR(31 downto 0);
@@ -37,7 +37,7 @@ end cache_dados;
 
 architecture Behavioral of cache_dados is
     
-    -- Constantes de configuração
+    -- Constantes de configura????o
     constant NUM_LINHAS : integer := 4096;  -- 4K linhas
     constant PALAVRAS_POR_BLOCO : integer := 4;  -- 4 palavras por bloco
     constant BITS_INDICE : integer := 12;  -- log2(4096) = 12 bits
@@ -61,7 +61,7 @@ architecture Behavioral of cache_dados is
     signal hit : STD_LOGIC;
     signal miss : STD_LOGIC;
     
-    -- Máquina de estados para tratamento de miss
+    -- M??quina de estados para tratamento de miss
     type state_type is (IDLE, FETCH_BLOCK, WAIT_MEM, UPDATE_CACHE);
     signal state : state_type := IDLE;
     signal palavra_count : integer range 0 to PALAVRAS_POR_BLOCO-1 := 0;
@@ -70,27 +70,37 @@ architecture Behavioral of cache_dados is
     
 begin
     
-    -- ========== DECODIFICAÇÃO DO ENDEREÇO ==========
+    -- ========== DECODIFICACAO DO ENDERECO ==========
     -- Bits 31-16: Tag (16 bits)
-    -- Bits 15-4:  Índice (12 bits = 4096 linhas)
+    -- Bits 15-4:  Indice (12 bits = 4096 linhas)
     -- Bits 3-2:   Offset do bloco (2 bits = 4 palavras)
     -- Bits 1-0:   Offset do byte (ignorado, acessamos palavras)
     
-    tag <= endereco(31 downto 16);
-    indice <= to_integer(unsigned(endereco(15 downto 4)));
-    offset_bloco <= to_integer(unsigned(endereco(3 downto 2)));
+    -- Decodificacao segura (evita metavalues)
+    process(endereco)
+    begin
+        if is_x(endereco) then
+            tag <= (others => '0');
+            indice <= 0;
+            offset_bloco <= 0;
+        else
+            tag <= endereco(31 downto 16);
+            indice <= to_integer(unsigned(endereco(15 downto 4)));
+            offset_bloco <= to_integer(unsigned(endereco(3 downto 2)));
+        end if;
+    end process;
     
-    -- ========== LÓGICA DE HIT/MISS ==========
+    -- ========== LOGICA DE HIT/MISS ==========
     
     process(valid_array, tag_array, tag, indice, mem_read, mem_write)
     begin
-        -- Hit: válido E tag bate
+        -- Hit: v??lido E tag bate
         if (valid_array(indice) = '1') and (tag_array(indice) = tag) then
             hit <= '1';
             miss <= '0';
         else
             hit <= '0';
-            -- Miss apenas se está tentando acessar (read ou write)
+            -- Miss apenas se est?? tentando acessar (read ou write)
             if (mem_read = '1' or mem_write = '1') then
                 miss <= '1';
             else
@@ -102,7 +112,19 @@ begin
     cache_hit <= hit;
     cache_miss <= miss;
     
-    -- ========== LÓGICA DE LEITURA (LW) ==========
+    -- Stall deve ser combinacional para parar o pipeline IMEDIATAMENTE
+    process(state, mem_read, miss)
+    begin
+        if state /= IDLE then
+            stall <= '1'; -- J?? est?? tratando miss
+        elsif mem_read = '1' and miss = '1' then
+            stall <= '1'; -- Detectou miss agora
+        else
+            stall <= '0';
+        end if;
+    end process;
+    
+    -- ========== LOGICA DE LEITURA (LW) ==========
     
     process(mem_read, hit, data_array, indice, offset_bloco, state)
     begin
@@ -119,32 +141,32 @@ begin
         end if;
     end process;
     
-    -- ========== LÓGICA DE ESCRITA (SW - Write-Through) ==========
+    -- ========== LOGICA DE ESCRITA (SW - Write-Through) ==========
     
-    -- Write-Through: sempre escreve na memória principal
+    -- Write-Through: sempre escreve na mem??ria principal
     mem_we <= mem_write;
     mem_endereco <= endereco;
     mem_write_data <= write_data;
     
-    -- Se for hit na cache, atualiza a cache também
+    -- Se for hit na cache, atualiza a cache tamb??m
     process(clk)
     begin
         if rising_edge(clk) then
             if mem_write = '1' and hit = '1' and state = IDLE then
-                -- Write HIT: atualiza cache (Write-Through já escreveu na memória)
+                -- Write HIT: atualiza cache (Write-Through j?? escreveu na mem??ria)
                 data_array(indice)(offset_bloco) <= write_data;
             end if;
         end if;
     end process;
     
-    -- ========== MÁQUINA DE ESTADOS PARA CACHE MISS (LW) ==========
+    -- ========== MAQUINA DE ESTADOS PARA CACHE MISS (LW) ==========
     
     process(clk, reset)
     begin
         if reset = '1' then
             state <= IDLE;
             palavra_count <= 0;
-            stall <= '0';
+            -- stall <= '0'; -- Removido (agora ?? combinacional)
             mem_re <= '0';
             valid_array <= (others => '0');
             
@@ -152,35 +174,35 @@ begin
             case state is
                 
                 when IDLE =>
-                    stall <= '0';
+                    -- stall <= '0'; -- Removido
                     mem_re <= '0';
                     
                     -- Detecta cache MISS em leitura
                     if mem_read = '1' and miss = '1' then
                         state <= FETCH_BLOCK;
-                        stall <= '1';  -- Paralisa pipeline
+                        -- stall <= '1';  -- Removido
                         palavra_count <= 0;
-                        -- Calcula endereço base do bloco (zera bits 3-2)
+                        -- Calcula endere??o base do bloco (zera bits 3-2)
                         endereco_base <= endereco(31 downto 4) & "0000";
                     end if;
                 
                 when FETCH_BLOCK =>
-                    -- Busca bloco completo da memória principal
-                    -- Endereço = endereco_base + (palavra_count * 4)
+                    -- Busca bloco completo da mem??ria principal
+                    -- Endere??o = endereco_base + (palavra_count * 4)
                     mem_endereco <= std_logic_vector(unsigned(endereco_base) + 
                                                      to_unsigned(palavra_count * 4, 32));
                     mem_re <= '1';
                     state <= WAIT_MEM;
                 
                 when WAIT_MEM =>
-                    -- Aguarda 1 ciclo para memória responder
+                    -- Aguarda 1 ciclo para mem??ria responder
                     mem_re <= '0';
-                    -- Armazena palavra lida no bloco temporário
+                    -- Armazena palavra lida no bloco tempor??rio
                     bloco_temp(palavra_count) <= mem_read_data;
                     
                     if palavra_count < PALAVRAS_POR_BLOCO-1 then
                         palavra_count <= palavra_count + 1;
-                        state <= FETCH_BLOCK;  -- Busca próxima palavra
+                        state <= FETCH_BLOCK;  -- Busca pr??xima palavra
                     else
                         state <= UPDATE_CACHE;  -- Terminou de buscar bloco
                     end if;
@@ -191,7 +213,7 @@ begin
                     tag_array(indice) <= tag;
                     valid_array(indice) <= '1';
                     
-                    stall <= '0';  -- Libera pipeline
+                    -- stall <= '0';  -- Removido
                     state <= IDLE;
                     
             end case;

@@ -1,4 +1,4 @@
--- Processador MIPS Pipeline com 5 Estágios e Cache
+-- Processador MIPS Pipeline com 5 Est??gios e Cache
 -- Parte 2: Arquitetura Pipeline (IF, ID, EX, MEM, WB)
 -- Inclui: Hazard Unit (Forwarding, Stall, Flush) e Cache de Dados
 
@@ -7,7 +7,7 @@ use IEEE.STD_LOGIC_1164.ALL;
 use IEEE.NUMERIC_STD.ALL;
 
 entity processador_mips is
-    Port ( 
+    Port (
         clk   : in STD_LOGIC;
         reset : in STD_LOGIC
     );
@@ -15,7 +15,7 @@ end processador_mips;
 
 architecture Behavioral of processador_mips is
     
-    -- ========== DECLARAÇÃO DE COMPONENTES ==========
+    -- ========== DECLARACAO DE COMPONENTES ==========
     
     -- Registradores de Pipeline
     component reg_IF_ID is
@@ -28,7 +28,7 @@ architecture Behavioral of processador_mips is
     
     component reg_ID_EX is
         Port ( 
-            clk, reset, flush : in STD_LOGIC;
+            clk, reset, enable, flush : in STD_LOGIC;
             reg_write_in, mem_to_reg_in, mem_read_in, mem_write_in : in STD_LOGIC;
             alu_src_in, branch_in, is_fp_op_in : in STD_LOGIC;
             alu_op_in, fp_op_type_in : in STD_LOGIC_VECTOR(1 downto 0);
@@ -46,7 +46,7 @@ architecture Behavioral of processador_mips is
     
     component reg_EX_MEM is
         Port ( 
-            clk, reset : in STD_LOGIC;
+            clk, reset, enable : in STD_LOGIC;
             reg_write_in, mem_to_reg_in, mem_read_in, mem_write_in, branch_in : in STD_LOGIC;
             branch_target_in, alu_result_in, write_data_in : in STD_LOGIC_VECTOR(31 downto 0);
             alu_zero_in : in STD_LOGIC;
@@ -60,7 +60,7 @@ architecture Behavioral of processador_mips is
     
     component reg_MEM_WB is
         Port ( 
-            clk, reset : in STD_LOGIC;
+            clk, reset, enable : in STD_LOGIC;
             reg_write_in, mem_to_reg_in : in STD_LOGIC;
             mem_read_data_in, alu_result_in : in STD_LOGIC_VECTOR(31 downto 0);
             write_reg_in : in STD_LOGIC_VECTOR(4 downto 0);
@@ -165,14 +165,14 @@ architecture Behavioral of processador_mips is
     signal pc, pc_next, pc_plus4_IF : STD_LOGIC_VECTOR(31 downto 0) := (others => '0');
     signal pc_enable : STD_LOGIC;
     
-    -- Estágio IF
+    -- Est??gio IF
     signal instrucao_IF : STD_LOGIC_VECTOR(31 downto 0);
     
     -- Registrador IF/ID
     signal pc_plus4_ID, instrucao_ID : STD_LOGIC_VECTOR(31 downto 0);
     signal enable_IF_ID, flush_IF_ID : STD_LOGIC;
     
-    -- Estágio ID
+    -- Est??gio ID
     signal opcode_ID, funct_ID : STD_LOGIC_VECTOR(5 downto 0);
     signal rs_ID, rt_ID, rd_ID : STD_LOGIC_VECTOR(4 downto 0);
     signal imediato_ID : STD_LOGIC_VECTOR(15 downto 0);
@@ -191,7 +191,7 @@ architecture Behavioral of processador_mips is
     signal alu_op_EX, fp_op_type_EX : STD_LOGIC_VECTOR(1 downto 0);
     signal flush_ID_EX : STD_LOGIC;
     
-    -- Estágio EX
+    -- Est??gio EX
     signal ula_operando_a, ula_operando_b : STD_LOGIC_VECTOR(31 downto 0);
     signal ula_controle_EX : STD_LOGIC_VECTOR(3 downto 0);
     signal ula_resultado_EX, fpu_resultado_EX, resultado_final_EX : STD_LOGIC_VECTOR(31 downto 0);
@@ -208,7 +208,7 @@ architecture Behavioral of processador_mips is
     signal write_reg_MEM : STD_LOGIC_VECTOR(4 downto 0);
     signal reg_write_MEM, mem_to_reg_MEM, mem_read_MEM, mem_write_MEM, branch_MEM : STD_LOGIC;
     
-    -- Estágio MEM
+    -- Est??gio MEM
     signal mem_read_data_MEM : STD_LOGIC_VECTOR(31 downto 0);
     
     -- Registrador MEM/WB
@@ -216,7 +216,7 @@ architecture Behavioral of processador_mips is
     signal write_reg_WB : STD_LOGIC_VECTOR(4 downto 0);
     signal reg_write_WB, mem_to_reg_WB : STD_LOGIC;
     
-    -- Estágio WB
+    -- Est??gio WB
     signal write_data_WB : STD_LOGIC_VECTOR(31 downto 0);
     
     -- Hazard signals
@@ -230,12 +230,20 @@ architecture Behavioral of processador_mips is
     -- Global Stall (Hazard OR Cache Miss)
     signal global_stall : STD_LOGIC;
 
+    -- Sinais combinados para Port Map (GHDL fix)
+    signal flush_ID_EX_combined : STD_LOGIC;
+    signal enable_pipeline : STD_LOGIC;
+
 begin
     
     -- Global Stall Logic
     global_stall <= stall_mem; -- Se cache der miss, para tudo
     
-    -- ========== ESTÁGIO IF: INSTRUCTION FETCH ==========
+    -- Atribui????o dos sinais combinados
+    flush_ID_EX_combined <= flush_EX or global_stall;
+    enable_pipeline <= not global_stall;
+    
+    -- ========== ESTAGIO IF: INSTRUCTION FETCH ==========
     
     -- Program Counter
     pc_enable <= (not stall_IF) and (not global_stall);
@@ -254,7 +262,7 @@ begin
     -- PC + 4
     pc_plus4_IF <= std_logic_vector(unsigned(pc) + 4);
     
-    -- Memória de Instruções
+    -- Mem??ria de Instru????es
     MEM_INST : memoria_instrucoes
         port map (endereco => pc, instrucao => instrucao_IF);
     
@@ -272,9 +280,9 @@ begin
             pc_plus4_out => pc_plus4_ID, instrucao_out => instrucao_ID
         );
     
-    -- ========== ESTÁGIO ID: INSTRUCTION DECODE ==========
+    -- ========== ESTAGIO ID: INSTRUCTION DECODE ==========
     
-    -- Decodificação da instrução
+    -- Decodifica????o da instru????o
     opcode_ID <= instrucao_ID(31 downto 26);
     rs_ID     <= instrucao_ID(25 downto 21);
     rt_ID     <= instrucao_ID(20 downto 16);
@@ -282,7 +290,7 @@ begin
     funct_ID  <= instrucao_ID(5 downto 0);
     imediato_ID <= instrucao_ID(15 downto 0);
     
-    -- Extensão de sinal do imediato
+    -- Extens??o de sinal do imediato
     imediato_ext_ID <= std_logic_vector(resize(signed(imediato_ID), 32));
     
     -- Unidade de Controle
@@ -309,7 +317,7 @@ begin
     -- Registrador ID/EX
     REG_IDEX : reg_ID_EX
         port map (
-            clk => clk, reset => reset, flush => flush_EX or global_stall, -- Flush se stall global
+            clk => clk, reset => reset, enable => enable_pipeline, flush => flush_ID_EX_combined, -- Flush se stall global
             reg_write_in => reg_write_ID, mem_to_reg_in => mem_to_reg_ID,
             mem_read_in => mem_read_ID, mem_write_in => mem_write_ID,
             alu_src_in => alu_src_ID, branch_in => branch_ID,
@@ -330,7 +338,7 @@ begin
             rs_out => rs_EX, rt_out => rt_EX, rd_out => rd_EX, funct_out => funct_EX
         );
     
-    -- ========== ESTÁGIO EX: EXECUTE ==========
+    -- ========== ESTAGIO EX: EXECUTE ==========
     
     -- Hazard Unit
     -- Hazard Unit
@@ -348,20 +356,28 @@ begin
     -- Forwarding Unit
     FORWARD : forwarding_unit
         port map (
-            rs_ID => rs_ID, rt_ID => rt_ID,
-            rd_EX => write_reg_EX, reg_write_EX => reg_write_EX,
-            rd_MEM => write_reg_MEM, reg_write_MEM => reg_write_MEM,
-            forward_A => forward_A, forward_B => forward_B
+            rs_ID => rs_EX, 
+            rt_ID => rt_EX,
+            rd_EX => write_reg_MEM, 
+            reg_write_EX => reg_write_MEM,
+            rd_MEM => write_reg_WB, 
+            reg_write_MEM => reg_write_WB,
+            forward_A => forward_A, 
+            forward_B => forward_B
         );
     
     -- MUX de Forwarding para operando A
-    forwarded_A <= alu_result_MEM when forward_A = "01" else
-                   resultado_final_EX when forward_A = "10" else
+    -- MUX de Forwarding para operando A
+    -- "10": Forward de MEM (alu_result_MEM)
+    -- "01": Forward de WB (write_data_WB)
+    forwarded_A <= alu_result_MEM when forward_A = "10" else
+                   write_data_WB  when forward_A = "01" else
                    read_data1_EX;
     
     -- MUX de Forwarding para operando B
-    forwarded_B <= alu_result_MEM when forward_B = "01" else
-                   resultado_final_EX when forward_B = "10" else
+    -- MUX de Forwarding para operando B
+    forwarded_B <= alu_result_MEM when forward_B = "10" else
+                   write_data_WB  when forward_B = "01" else
                    read_data2_EX;
     
     -- MUX: segundo operando (registrador ou imediato)
@@ -420,7 +436,7 @@ begin
     -- Registrador EX/MEM
     REG_EXMEM : reg_EX_MEM
         port map (
-            clk => clk, reset => reset or global_stall, -- Reset se stall global (bolha)
+            clk => clk, reset => reset, enable => enable_pipeline, -- Stall se global stall
             reg_write_in => reg_write_EX, mem_to_reg_in => mem_to_reg_EX,
             mem_read_in => mem_read_EX, mem_write_in => mem_write_EX,
             branch_in => branch_EX,
@@ -439,9 +455,9 @@ begin
             write_reg_out => write_reg_MEM
         );
     
-    -- ========== ESTÁGIO MEM: MEMORY ACCESS ==========
+    -- ========== ESTAGIO MEM: MEMORY ACCESS ==========
     
-    -- Memória de Dados (sem cache por enquanto)
+    -- Mem??ria de Dados (sem cache por enquanto)
     -- Cache de Dados
     CACHE : cache_dados
         port map (
@@ -455,7 +471,7 @@ begin
             mem_we => mem_ram_we, mem_re => mem_ram_re
         );
 
-    -- Memória de Dados (conectada à Cache)
+    -- Mem??ria de Dados (conectada ?? Cache)
     MEM_DATA : memoria_dados
         port map (
             clk => clk,
@@ -467,7 +483,7 @@ begin
     -- Registrador MEM/WB
     REG_MEMWB : reg_MEM_WB
         port map (
-            clk => clk, reset => reset or global_stall, -- Reset se stall global
+            clk => clk, reset => reset, enable => enable_pipeline, -- Stall se global stall
             reg_write_in => reg_write_MEM, mem_to_reg_in => mem_to_reg_MEM,
             mem_read_data_in => mem_read_data_MEM,
             alu_result_in => alu_result_MEM,
@@ -478,9 +494,9 @@ begin
             write_reg_out => write_reg_WB
         );
     
-    -- ========== ESTÁGIO WB: WRITE BACK ==========
+    -- ========== ESTAGIO WB: WRITE BACK ==========
     
-    -- MUX: dado a escrever (memória ou ULA)
+    -- MUX: dado a escrever (mem??ria ou ULA)
     write_data_WB <= mem_read_data_WB when mem_to_reg_WB = '1' else alu_result_WB;
     
 end Behavioral;
